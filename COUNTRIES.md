@@ -106,7 +106,7 @@ Canada (`1_countries/canada.py`) is not one of the 18: its Acts exist only in co
 | Parser check | re-parsing the original downloads gives the deposited records |
 | A typical law | [LOV nr 1320 af 2018-11-27](https://www.retsinformation.dk/eli/lta/2018/1320): Lov om et nationalt naturfagscenter (2018; 15 units; degree_z +0.19); `doc_id` denmark.retsinformation.lta-2018-1320 |
 
-**Watch out.** `doc_type` lov / aendringslov is the source's own classification, and makes a law "amending". Thirty-six naturalisation Acts, which name each person naturalised, are removed.
+**Watch out.** `doc_type` lov / aendringslov is the source's own classification, and makes a law "amending". Thirty-six naturalisation Acts list each person naturalised by name and town. They are kept and scored, but their text is left out (`text_withheld`), and the one title that names a person ends in "[name removed]".
 
 ---
 

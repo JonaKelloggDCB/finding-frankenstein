@@ -8,8 +8,9 @@ that), then the steps that are the same everywhere (topic coding, divergence), t
 
 **Code and data.** The public repository, [github.com/JonaKelloggDCB/finding-frankenstein](https://github.com/JonaKelloggDCB/finding-frankenstein),
 holds the code and these documents. The data are not in it: the per-law records, the topic codes, the dataset and the
-validation inputs in `5_paper/inputs/` are to be released with version 1.0 of the Zenodo record
-([doi:10.5281/zenodo.24141843](https://doi.org/10.5281/zenodo.24141843)), whose version 0.1 is restricted for now.
+validation inputs in `5_paper/inputs/` are version 1.0 of the Zenodo record, [doi:10.5281/zenodo.24778348](https://doi.org/10.5281/zenodo.24778348).
+The record's concept DOI, [doi:10.5281/zenodo.24141842](https://doi.org/10.5281/zenodo.24141842), always resolves to
+the latest version.
 
 ## Start here
 
@@ -136,15 +137,20 @@ elsewhere. Step 1 takes a few minutes for all jurisdictions; step 2 codes about 
 Apple M-series GPU (CUDA works too), checkpoints as it goes and resumes. The whole build ran on a laptop with 18 GB of
 memory.
 
-Step 2 uses CAP v5 (`poltextlab/xlm-roberta-large-english-cap-v5`), which is gated on Hugging Face: request access from
-poltextlab first. `2_topics.py` pins the exact versions of the model and its tokenizer that produced the published codes,
+Step 2 uses CAP v5 (`poltextlab/xlm-roberta-large-english-cap-v5`; Sebők et al. 2024, doi:10.1177/08944393241259434),
+which is licensed CC BY 4.0 but gated on Hugging Face. As of December 2026 the model takes no new access requests; ask
+poltextlab (contact on the model page) for access. The published codes are in the dataset, so only a rerun of step 2
+needs the model. `2_topics.py` pins the exact versions of the model and its tokenizer that produced the published codes,
 so a later upload cannot change a rerun.
 
 ## The deposit
 
 What the dataset deposit holds, and where each part goes:
 
-* the per-law records, as `data/processed/<country>/<source>/<doc_id>.json` (the input to step 1);
+* the per-law records, as `data/processed/<country>/<source>/<doc_id>.json` (the input to step 1), except those of
+  the 36 Danish naturalisation Acts, which list private persons by name: `python 1_countries/denmark.py download --ids
+  lta/<year>/<number>` fetches them from Retsinformation (their `url` gives the id), and step 4 leaves their text
+  out of the dataset again;
 * the topic codes, as `output/topics/<country>.parquet` and `output/topics/<country>_titles.parquet` (so step 2 can
   be skipped);
 * the dataset itself as this package builds it: `output/frankenstein_units.parquet`, `output/frankenstein_laws.parquet`
@@ -196,9 +202,11 @@ python 5_paper/rides_relabelled.py       # ten seconds
 | Figures 1-3, Tables 1-2 | none: concepts, drawn in the LaTeX source | |
 
 Who led each government comes from ParlGov (development version, `view_cabinet`, downloaded 12 October 2026): each
-comparable law is matched by date to the cabinet in office, which gives `inputs/governments.csv`. Cabinets that
-ParlGov did not yet list, Ireland's 2020-2024 coalition and the US (a Congress, split where the presidency changed
-party) are set in `paper_data.py`, where they can be read and changed.
+comparable law is matched by date to the cabinet in office, which gives `inputs/governments.csv`. Nine cabinets of
+2022-24 that ParlGov did not yet list are set by hand in that file (`set_by_hand` = 1; for the new coalitions the
+party count, minority status and green participation are left empty). Ireland's 2020-2025 coalition, led in turn by
+Martin, Varadkar and Harris, and the US (a Congress, split where the presidency changed party) are set in
+`paper_data.py`, where they can be read and changed.
 
 **Validation inputs.** The checks in Section 5 and Appendices B and C need material from outside the dataset: court
 decisions and the texts they reviewed, bill versions, LLM readings, embeddings and alignments. What was produced once

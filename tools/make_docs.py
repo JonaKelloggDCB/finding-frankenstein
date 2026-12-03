@@ -61,7 +61,9 @@ CARDS = {
                                                          "metadata only)",
         unit="§ in a new Act; a centred § (one per amended law) in an amending Act; annexes (Bilag)",
         watch=["`doc_type` lov / aendringslov is the source's own classification, and makes a law \"amending\".",
-               "Thirty-six naturalisation Acts, which name each person naturalised, are removed."],
+               "Thirty-six naturalisation Acts list each person naturalised by name and town. They are kept and "
+               "scored, but their text is left out (`text_withheld`), and the one title that names a person ends in "
+               "\"[name removed]\"."],
         check="index", gaps="no texts before 2008", reparse="cached"),
     "estonia": dict(
         name="Estonia", lang="Estonian", source="Riigi Teataja",
@@ -299,7 +301,7 @@ LAW_COLUMNS = {
     "date": "Date of the law as the source gives it (assent, signature or promulgation: see each country file). "
             "YYYY-MM-DD.",
     "citation": "The official citation (\"Pub. L. 118-5\", \"BGBl. I Nr. 152/2023\").",
-    "title": "The title as published.",
+    "title": "The title as published (one Danish naturalisation Act's title ends in \"[name removed]\").",
     "purpose_title": "The title without its formal designation (\"Ustawa z dnia ... o\", \"Act 2017\"): what the "
                      "title says the law is about. Topic-coded as `title_topic`.",
     "url": "Where the text was fetched.",
@@ -318,6 +320,8 @@ LAW_COLUMNS = {
     "title_topic": "CAP major topic of `purpose_title` (CAP v5); missing for laws outside topic scope (see "
                    "`topic_scope`).",
     "title_topic_p": "The model's probability for `title_topic`.",
+    "text_withheld": "True for the 36 Danish naturalisation Acts, which list private persons by name: their scores "
+                     "are kept, the text of their units is left out (fetch it from the source by `url`).",
 }
 UNIT_COLUMNS = {
     "country": "Jurisdiction.",
@@ -331,7 +335,8 @@ UNIT_COLUMNS = {
     "enacted_by": "Who made the law (see the law table).",
     "comparable": "The law is comparable (see the law table).",
     "heading": "The unit's heading as printed; an empty string where the law prints none.",
-    "text": "The unit's text, one line per paragraph; inserted wording stays with the unit that inserts it.",
+    "text": "The unit's text, one line per paragraph; inserted wording stays with the unit that inserts it. "
+            "Missing for the units of laws with `text_withheld`.",
     "n_words": "Words in `text`.",
     "formal": "True for units with no policy content of their own: short title, citation, commencement, extent, "
               "definitions, placeholders for struck or omitted text, annexes printed only as images. Repeals, "

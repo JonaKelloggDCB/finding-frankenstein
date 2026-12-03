@@ -13,12 +13,13 @@
 # head of government's party and its ParlGov family, the number of parties, minority status, and whether a
 # green party sat in cabinet). It was built in the law-scraper project from ParlGov's development version
 # (view_cabinet, downloaded 12 October 2026) by matching each law's date to the cabinet's start and end dates.
-# Three things are added here, in the open, because ParlGov did not have them:
+# Nine cabinets of 2022-24 that ParlGov did not yet list are set by hand in the file (`set_by_hand` = 1: Varadkar III,
+# Tusk III, Attal, Harris, Starmer, Schoof, Michal, Barnier, Bayrou); without them their laws fell to the previous
+# cabinet. For the new coalitions the party count, minority status and green participation are left empty; Varadkar
+# III and Harris keep those of the Martin coalition, which they continued. Two things are added here:
 #
-# 1. Cabinets ParlGov did not yet list (PATCHES): laws on or after the date otherwise fall to the previous cabinet.
-#    Only Starmer changes the left coding.
-# 2. Ireland: the coalition led in turn by Martin, Varadkar and Harris is one government.
-# 3. The US: a government is a Congress, split where the presidency changed party; left-led means a Democratic
+# 1. Ireland: the coalition led in turn by Martin, Varadkar and Harris is one government.
+# 2. The US: a government is a Congress, split where the presidency changed party; left-led means a Democratic
 #    president on the date the law was signed.
 
 # %%
@@ -45,14 +46,7 @@ NAMES = {"australia": "Australia", "austria": "Austria", "czechia": "Czechia", "
          "norway": "Norway", "poland": "Poland", "spain": "Spain", "switzerland": "Switzerland",
          "uk": "United Kingdom", "us": "United States"}
 LEFT_FAMILIES = {"Social democracy", "Communist/Socialist"}
-# Cabinets ParlGov does not list yet: (country, in office from, cabinet, PM party, PM family).
-PATCHES = [("uk", "2024-07-05", "Starmer", "Lab", "Social democracy"),
-           ("poland", "2023-12-13", "Tusk III", "PO", "Conservative"),
-           ("france", "2024-01-09", "Attal", "RE", "Liberal"),
-           ("france", "2024-09-21", "Barnier", "LR", "Conservative"),
-           ("france", "2024-12-23", "Bayrou", "MoDem", "Liberal"),
-           ("netherlands", "2024-07-02", "Schoof", "none", "no family"),
-           ("estonia", "2024-07-23", "Michal", "ERe", "Liberal")]
+IE_COALITION = {"Martin", "Varadkar III", "Harris"}   # one coalition (FF, FG, Greens), 2020-2025
 INAUGURATIONS = [("2001-01-20", "R"), ("2009-01-20", "D"), ("2017-01-20", "R"), ("2021-01-20", "D"),
                  ("2025-01-20", "R")]
 GREEN = {"g7": {7}, "g78": {7, 8}}      # Environment; Environment and Energy
@@ -72,10 +66,7 @@ def president(date: str) -> str:
 
 def government() -> pd.DataFrame:
     g = pd.read_csv(HERE / "inputs" / "governments.csv", dtype={"date": str})
-    for c, start, cab, party, fam in sorted(PATCHES, key=lambda x: x[1]):
-        sel = (g.country == c) & (g.date >= start)
-        g.loc[sel, ["cabinet_name", "pm_party", "pm_family"]] = [cab, party, fam]
-    ie_coalition = (g.country == "ireland") & (g.cabinet_name == "Martin")   # Varadkar III and Harris: same coalition
+    ie_coalition = (g.country == "ireland") & g.cabinet_name.isin(IE_COALITION)
     g.loc[ie_coalition, "cabinet_name"] = "Martin/Varadkar/Harris"
     us = g.country == "us"
     g.loc[us, "pm_party"] = g.loc[us, "date"].map(president)

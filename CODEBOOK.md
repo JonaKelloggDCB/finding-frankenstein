@@ -15,7 +15,7 @@ The dataset is two tables joined by `doc_id`. Shares, medians and ranges are ove
 | `year` | integer | Year of `date`. Missing for the few laws the source gives no date. | median 2004; 1-99%: 1948 to 2026 | <0.1% |
 | `date` | text | Date of the law as the source gives it (assent, signature or promulgation: see each country file). YYYY-MM-DD. | e.g. 2020-07-29 |  |
 | `citation` | text | The official citation ("Pub. L. 118-5", "BGBl. I Nr. 152/2023"). | e.g. Ordonnance n° 2020-921 |  |
-| `title` | text | The title as published. | e.g. Ordonnance n° 2020-921 du 29 juillet 2020 portant diverses m... |  |
+| `title` | text | The title as published (one Danish naturalisation Act's title ends in "[name removed]"). | e.g. Ordonnance n° 2020-921 du 29 juillet 2020 portant diverses m... |  |
 | `purpose_title` | text | The title without its formal designation ("Ustawa z dnia ... o", "Act 2017"): what the title says the law is about. Topic-coded as `title_topic`. | e.g. portant diverses mesures d'accompagnement des salariés dans ... |  |
 | `url` | text | Where the text was fetched. | e.g. https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000042169426 |  |
 | `law_type` | text | new, amending, budget, ratification or ceremonial, from title patterns per language and the source's own type where it gives one. Amending laws that do not say so in the title are missed, so `amending` is a lower bound. | amending 51%, new 38%, ratification 5%, budget 4%, ceremonial 1% |  |
@@ -27,6 +27,7 @@ The dataset is two tables joined by `doc_id`. Shares, medians and ranges are ove
 | `degree_z` | number | `degree` in standard deviations of the jurisdiction's comparable laws. | median 0.06; 1-99%: -3.46 to 1.99 | 51% |
 | `title_topic` | integer | CAP major topic of `purpose_title` (CAP v5); missing for laws outside topic scope (see `topic_scope`). | most often 20 government operations 11%, 12 law and crime 10%, 15 domestic commerce 10% (of coded titles) | 67% |
 | `title_topic_p` | number | The model's probability for `title_topic`. | median 1.00; 1-99%: 0.35 to 1.00 | 67% |
+| `text_withheld` | true/false | True for the 36 Danish naturalisation Acts, which list private persons by name: their scores are kept, the text of their units is left out (fetch it from the source by `url`). | True for 36 rows |  |
 
 ## The unit table: `output/frankenstein_units.parquet`, 1,557,805 rows, one per operative unit
 
@@ -43,7 +44,7 @@ The dataset is two tables joined by `doc_id`. Shares, medians and ranges are ove
 | `enacted_by` | text | Who made the law (see the law table). | legislature 86%, executive 9%, council 5% |  |
 | `comparable` | true/false | The law is comparable (see the law table). | True 37% |  |
 | `heading` | text | The unit's heading as printed; an empty string where the law prints none. | e.g. Weight unladen for purposes of Principal Act. |  |
-| `text` | text | The unit's text, one line per paragraph; inserted wording stays with the unit that inserts it. | median 92 words | |
+| `text` | text | The unit's text, one line per paragraph; inserted wording stays with the unit that inserts it. Missing for the units of laws with `text_withheld`. | median 92 words | |
 | `n_words` | integer | Words in `text`. | median 92; 1-99%: 8 to 2,781 |  |
 | `formal` | true/false | True for units with no policy content of their own: short title, citation, commencement, extent, definitions, placeholders for struck or omitted text, annexes printed only as images. Repeals, penalties and transitional rules are not formal. Formal units get no scores. | True 6% |  |
 | `boilerplate` | true/false | True for template text found nearly word for word in 15 or more other law families of the jurisdiction ("This Act binds the Crown"). Kept, flagged, and left out of `degree`. | True 10% |  |

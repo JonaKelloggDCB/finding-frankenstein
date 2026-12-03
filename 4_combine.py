@@ -26,6 +26,13 @@
 #   non-boilerplate units; laws with at least three such units. degree_z: degree in standard deviations of the
 #   jurisdiction's comparable laws (the paper's analyses re-standardise within their own samples).
 # * title_topic, title_topic_p: CAP v5 code of the law's purpose title (laws in topic scope).
+# * text_withheld: True for laws whose text is left out because it lists private persons by name (below).
+#
+# **Text withheld.** Denmark's naturalisation Acts ("Lov om indfødsrets meddelelse") list each person naturalised,
+# by name and town. They are kept and scored like any other law, but the text of their units is left out (text is
+# missing; heading and n_words are kept), and the one title that names a person ends in "[name removed]". Their
+# records are not in the deposit; `python 1_countries/denmark.py download --ids lta/<year>/<number>` fetches them
+# from Retsinformation for a rebuild (the `url` column gives each one's id).
 #
 #     python 4_combine.py      (a few minutes)
 
@@ -42,6 +49,7 @@ OUT = Path(os.getenv("FRANKENSTEIN_OUT", ROOT / "output"))
 JURISDICTIONS = ["australia", "austria", "czechia", "denmark", "estonia", "eu", "finland", "france", "germany",
                  "ireland", "italy", "netherlands", "norway", "poland", "spain", "switzerland", "uk", "us"]
 HTS = r"\b99\d\d\.\d\d\.\d\d\b"      # a heading of chapter 99 of the US Harmonized Tariff Schedule
+NAMES_PERSONS = {"denmark": r"indfødsrets meddelelse|meddelelse af dansk indfødsret"}   # titles of laws that list persons
 PCOLS = [f"p{c}" for c in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 0)]
 MEASURES = ["divergence_rest", "divergence_rest_resid", "divergence_rest_adj", "divergence_rest_dev",
             "divergence_title", "divergence_title_resid", "divergence_title_adj", "divergence_title_dev",
@@ -109,6 +117,19 @@ def laws(country: str, u: pd.DataFrame) -> pd.DataFrame:
     return law.reset_index()
 
 
+def withhold(country: str, u: pd.DataFrame, law: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Leave out the text of laws that list private persons by name; their scores are already computed."""
+    pattern = NAMES_PERSONS.get(country)
+    hit = law.title.str.contains(pattern, case=False, regex=True, na=False) if pattern else \
+        pd.Series(False, index=law.index)
+    law["text_withheld"] = hit
+    if hit.any():
+        u.loc[u.doc_id.isin(set(law.loc[hit, "doc_id"])), "text"] = None
+        for col in ("title", "purpose_title"):
+            law.loc[hit, col] = law.loc[hit, col].str.replace(r"(indfødsret til ).+$", r"\1[name removed]", regex=True)
+    return u, law
+
+
 # %%
 def main() -> None:
     import pyarrow as pa
@@ -116,11 +137,12 @@ def main() -> None:
     writer, all_laws = None, []
     for c in JURISDICTIONS:
         u = units(c)
+        u, law_c = withhold(c, u, laws(c, u))
         table = pa.Table.from_pandas(u, preserve_index=False)
         if writer is None:
             writer = pq.ParquetWriter(OUT / "frankenstein_units.parquet", table.schema)
         writer.write_table(table.cast(writer.schema))
-        all_laws.append(laws(c, u))
+        all_laws.append(law_c)
         print(f"{c}: {u.doc_id.nunique():,} laws, {len(u):,} units, {all_laws[-1].degree.notna().sum():,} with a degree "
               f"score, {u.topic.notna().sum():,} topic-coded units", flush=True)
     writer.close()
